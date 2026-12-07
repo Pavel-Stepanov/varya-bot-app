@@ -415,7 +415,8 @@ V.profile = () => {
 
   ${sec('Связь с Варей')}
   ${linkRow('Написать Варе', isFull() ? 'вопросы по технике и питанию' : 'в полном тарифе', 'writeVarya', !isFull())}
-  ${linkRow('Instagram Вари', '@varusha_train', 'openChannel')}`;
+  ${linkRow('Instagram Вари', '@varusha_train', 'openChannel')}
+  <button onclick="resetPlan()" style="border:none;background:none;color:var(--muted);font-size:12px;margin-top:22px;text-decoration:underline;padding:0">Тест: начать всё заново</button>`;
 };
 function buy(){ D.tariff = S.plan; D.until = S.plan === 'free' ? null : key(add(new Date(), 56)); save(); S.justPaid = true; toast(S.plan === 'free' ? 'Бесплатный тариф подключён' : 'Тест: здесь откроется страница оплаты Prodamus'); render(); }
 function render(){
