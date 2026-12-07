@@ -320,7 +320,7 @@ tariff: () => {
 };
 // ---------- Профиль ----------
 const VARYA_USER = '';   // ник Вари в Telegram без @, например 'varya_fit'
-const VARYA_CHANNEL = ''; // ссылка на канал, например 'https://t.me/varya_channel'
+const VARYA_CHANNEL = 'https://www.instagram.com/varusha_train/'; // ссылка на канал, например 'https://t.me/varya_channel'
 const TAR = { free: 'Старт', base: 'Базовый', full: 'Полный' };
 const isFull = () => D.tariff === 'full';
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
@@ -362,7 +362,7 @@ function writeVarya(){
 }
 function openChannel(){
   if (!VARYA_CHANNEL) { toast('Тест: здесь откроется канал Вари'); return; }
-  tg ? tg.openTelegramLink(VARYA_CHANNEL) : open(VARYA_CHANNEL);
+  if (tg) { /^https:\/\/t\.me\//.test(VARYA_CHANNEL) ? tg.openTelegramLink(VARYA_CHANNEL) : tg.openLink(VARYA_CHANNEL); } else open(VARYA_CHANNEL);
 }
 const sec = t => `<div class="label" style="margin:24px 0 10px">${t}</div>`;
 const inp = (id, label, val, on, bg) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--muted)">${label}<input id="${id}" inputmode="decimal" value="${val == null ? '' : fmt(val)}" ${on ? `onchange="${on}"` : ''} style="width:100%;border:none;background:${bg || 'var(--beige)'};border-radius:12px;padding:11px 10px;font:600 15px Montserrat,sans-serif;color:var(--ink)"></label>`;
@@ -413,7 +413,7 @@ V.profile = () => {
 
   ${sec('Связь с Варей')}
   ${linkRow('Написать Варе', isFull() ? 'вопросы по технике и питанию' : 'в полном тарифе', 'writeVarya', !isFull())}
-  ${linkRow('Канал Вари', 'новости марафона и полезные посты', 'openChannel')}
+  ${linkRow('Instagram Вари', '@varusha_train', 'openChannel')}
   <button onclick="resetPlan()" style="border:none;background:none;color:var(--muted);font-size:12px;margin-top:22px;text-decoration:underline;padding:0">Тест: начать всё заново</button>`;
 };
 function buy(){ D.tariff = S.plan; D.until = S.plan === 'free' ? null : key(add(new Date(), 56)); save(); S.justPaid = true; toast(S.plan === 'free' ? 'Бесплатный тариф подключён' : 'Тест: здесь откроется страница оплаты Prodamus'); render(); }
