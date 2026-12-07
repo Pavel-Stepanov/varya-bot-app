@@ -364,8 +364,11 @@ function syncRem(){
     if (!(tg && tg.initData)) return;
     const P = sched(), plan = {};
     Object.keys(P.plan).sort().slice(0, 40).forEach(k => plan[k] = SES[P.plan[k]][1]);
+    const sig = JSON.stringify([!!D.rem.on, D.rem.t, -new Date().getTimezoneOffset(), plan]);
+    if (sig === D.rem.sig) return;
     fetch(WORKER + '/prefs', { method: 'POST', headers: { 'content-type': 'text/plain' },
-      body: JSON.stringify({ initData: tg.initData, on: !!D.rem.on, t: D.rem.t, tz: -new Date().getTimezoneOffset(), plan }) }).catch(() => {});
+      body: JSON.stringify({ initData: tg.initData, on: !!D.rem.on, t: D.rem.t, tz: -new Date().getTimezoneOffset(), plan }) })
+      .then(r => { if (r.ok) { D.rem.sig = sig; const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} } }).catch(() => {});
   }, 1200);
 }
 function writeVarya(){
