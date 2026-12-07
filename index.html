@@ -85,14 +85,14 @@ h1{margin:4px 0 0;font-size:30px;line-height:1.1}
 <nav class="nav" id="nav">
   <button data-go="home" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Программа</button>
   <button data-go="calendar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Календарь</button>
-  <button data-go="soon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Профиль</button>
+  <button data-go="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Профиль</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#F2EADF'); tg.setBackgroundColor('#F2EADF'); } catch(e){} }
 const name = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'Аня';
-const S = { view: 'home', stack: [], mode: 'tech', kcal: 1500, plan: 'full', paid: false, cur: null, blk: 'str', mo: 0, sel: null };
+const S = { view: 'home', stack: [], mode: 'tech', kcal: 1500, plan: 'full', paid: false, justPaid: false, cur: null, blk: 'str', mo: 0, sel: null };
 const app = document.getElementById('app');
 const ic = {
   play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="#3B2A23"><path d="M8 5v14l11-7z"/></svg>',
@@ -125,11 +125,11 @@ const TODAY = key(new Date());
 const nice = k => { if (k === TODAY) return 'сегодня'; if (k === key(add(new Date(), 1))) return 'завтра'; const d = parse(k); return WD[dow(d)] + ', ' + d.getDate() + ' ' + MG[d.getMonth()]; };
 // ---------- Состояние пользователя: хранится в Telegram (CloudStorage), запасной вариант — localStorage ----------
 const SKEY = 'varya_plan_v1';
-const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [], ex: {} });
+const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [], ex: {}, tariff: null, until: null, me: { sex: 'f', act: '1.375', goal: 'lose' }, meas: [], rem: { on: false, t: '09:00' } });
 let D = fresh();
 try { const l = localStorage.getItem(SKEY); if (l) D = Object.assign(fresh(), JSON.parse(l)); } catch(e){}
 const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
-function save(){ const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} }
+function save(){ const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} if (D.rem && D.rem.on) syncRem(); }
 if (cloud) try { tg.CloudStorage.getItem(SKEY, (err, v) => { if (!err && v) { try { D = Object.assign(fresh(), JSON.parse(v)); render(); } catch(e){} } }); } catch(e){}
 
 // Раскладка: пройденные/пропущенные стоят на своих датах; оставшиеся по порядку ложатся на дни тренировок, начиная с сегодня.
@@ -225,9 +225,9 @@ home: () => { const P = sched(); return `
     <button class="tile" onclick="S.blk='str';go('strength')">${ic.dumb}<div><div class="t">Силовые тренировки</div><div class="s">7 тренировок</div></div></button>
     <button class="tile" onclick="S.blk='mob';go('strength')">${ic.mob}<div><div class="t">Мобильность и растяжка</div><div class="s">4 практики</div></div></button>
     <button class="tile pink" onclick="go('nutrition')">${ic.food}<div><div class="t">Питание без диет</div><div class="s" style="color:rgba(28,21,18,.8)">КБЖУ, меню, рецепты</div></div></button>
-    <button class="tile" onclick="go('tariff')"><div style="display:flex;justify-content:space-between;width:100%">${ic.star}${S.paid?'':ic.lock}</div><div><div class="t">Привычки и лайфхаки</div><div class="s">${S.paid?'открыто':'в полном тарифе'}</div></div></button>
+    <button class="tile" onclick="go('tariff')"><div style="display:flex;justify-content:space-between;width:100%">${ic.star}${isFull()?'':ic.lock}</div><div><div class="t">Привычки и лайфхаки</div><div class="s">${isFull()?'открыто':'в полном тарифе'}</div></div></button>
   </div>
-  ${S.paid?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · [ЦЕНА] ₽</span></span>${ic.arrow}</button>`}`; },
+  ${isFull()?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · [ЦЕНА] ₽</span></span>${ic.arrow}</button>`}`; },
 calendar: () => {
   const P = sched(); const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + S.mo);
   const y = base.getFullYear(), m = base.getMonth(), first = dow(new Date(y, m, 1)), days = new Date(y, m + 1, 0).getDate();
@@ -294,9 +294,9 @@ nutrition: () => `
   <div class="hero" style="background:var(--pink);color:var(--ink)">
     <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600">Блок 3</div>
     <h1 class="serif" style="font-size:28px;margin:8px 0 12px">Питание <span class="it">без диет</span></h1>
-    <button onclick="toast('Калькулятор КБЖУ появится здесь')" style="width:100%;border:none;display:flex;align-items:center;gap:12px;background:var(--choc);color:var(--milk);border-radius:16px;padding:12px 14px;text-align:left">
+    <button onclick="go('profile')" style="width:100%;border:none;display:flex;align-items:center;gap:12px;background:var(--choc);color:var(--milk);border-radius:16px;padding:12px 14px;text-align:left">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F2EADF" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>
-      <span style="flex-grow:1"><span style="display:block;font-weight:600;font-size:14px">Рассчитать мою норму КБЖУ</span><span style="font-size:12px;color:rgba(242,234,223,.78)">рост, вес, возраст, активность</span></span>
+      <span style="flex-grow:1">${norm()?`<span style="display:block;font-weight:600;font-size:14px">Моя норма: ${norm().kcal} ккал</span><span style="font-size:12px;color:rgba(242,234,223,.78)">Б ${norm().p} · Ж ${norm().f} · У ${norm().c} · изменить в профиле</span>`:`<span style="display:block;font-weight:600;font-size:14px">Рассчитать мою норму КБЖУ</span><span style="font-size:12px;color:rgba(242,234,223,.78)">рост, вес, возраст, активность</span>`}</span>
     </button>
   </div>
   <div class="label" style="margin:18px 0 10px">Меню на день</div>
@@ -312,24 +312,144 @@ tariff: () => {
     ['base','Базовый','[ЦЕНА] ₽','Все силовые тренировки, мобильность и растяжка, блок питания с меню и рецептами.',''],
     ['full','Полный','[ЦЕНА] ₽','Всё из базового, плюс привычки и лайфхаки, а ещё обратная связь от Вари в чате.','выбор большинства']];
   const cur=plans.find(p=>p[0]===S.plan);
-  if (S.paid) return `<div style="text-align:center;padding-top:80px"><div style="width:88px;height:88px;border-radius:50%;background:var(--pink);margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1 class="serif" style="margin-top:16px">Оплата <span class="it">прошла</span></h1><p class="muted" style="font-size:14px;line-height:1.5">Тариф «${cur[1]}» подключён. Все его блоки уже открыты. (В тесте оплата не списывается.)</p><button class="btn" onclick="S.stack=[];S.view='home';render()">К программе</button></div>`;
-  return `<h1 class="serif" style="font-size:28px;margin-bottom:14px">Выбери <span class="it">свой формат</span></h1>
+  if (S.justPaid) return `<div style="text-align:center;padding-top:80px"><div style="width:88px;height:88px;border-radius:50%;background:var(--pink);margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1 class="serif" style="margin-top:16px">Оплата <span class="it">прошла</span></h1><p class="muted" style="font-size:14px;line-height:1.5">Тариф «${cur[1]}» подключён. Все его блоки уже открыты. (В тесте оплата не списывается.)</p><button class="btn" onclick="S.justPaid=false;S.stack=[];S.view='home';render()">К программе</button></div>`;
+  return `<h1 class="serif" style="font-size:28px;margin-bottom:14px">Выбери <span class="it">свой формат</span></h1>${D.tariff?`<div class="muted" style="font-size:13px;margin:-6px 0 14px">Сейчас у тебя: ${TAR[D.tariff]}</div>`:''}
   ${plans.map(p=>`<button class="plan ${p[0]===S.plan?'on':''}" onclick="S.plan='${p[0]}';render()"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:20px">${p[1]}</span><b>${p[2]}</b></div><div style="font-size:12px;line-height:1.45;opacity:.85;margin:6px 0">${p[3]}</div><div class="tag">${p[4]}</div></button>`).join('')}
-  <button class="btn" style="margin-top:8px" onclick="S.paid=true;toast('Тест: здесь откроется страница оплаты Prodamus');render()">${cur[0]==='free'?'Начать бесплатно':'Оплатить '+cur[2]}</button>
+  <button class="btn" style="margin-top:8px" onclick="buy()">${cur[0]==='free'?'Начать бесплатно':'Оплатить '+cur[2]}</button>
   <div class="muted" style="text-align:center;font-size:12px;margin-top:10px">Безопасная оплата через Prodamus · карта, СБП</div>`;}
 };
+// ---------- Профиль ----------
+const WORKER = 'https://varya-bot.pavelstepanovpavel.workers.dev';
+const VARYA_USER = '';   // ник Вари в Telegram без @, например 'varya_fit'
+const VARYA_CHANNEL = ''; // ссылка на канал, например 'https://t.me/varya_channel'
+const TAR = { free: 'Старт', base: 'Базовый', full: 'Полный' };
+const isFull = () => D.tariff === 'full';
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function setMe(k, v){ D.me[k] = (k === 'sex' || k === 'goal' || k === 'act') ? v : num(v); save(); render(); }
+function norm(){
+  const m = D.me; if (!m.h || !m.w || !m.a) return null;
+  const bmr = 10 * m.w + 6.25 * m.h - 5 * m.a + (m.sex === 'm' ? 5 : -161);
+  const kcal = Math.round(bmr * (+m.act || 1.375) * ({ lose: .85, keep: 1, gain: 1.1 }[m.goal] || 1) / 10) * 10;
+  const p = Math.round(1.6 * m.w), f = Math.round(0.9 * m.w), c = Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4));
+  return { kcal, p, f, c };
+}
+function addMeas(){
+  const g = id => num(document.getElementById(id).value);
+  const e = { d: TODAY, w: g('mw'), waist: g('mwa'), hips: g('mhi') };
+  if (!e.w && !e.waist && !e.hips) { toast('Заполни хотя бы одно поле'); return; }
+  D.meas = D.meas.filter(x => x.d !== TODAY).concat([e]).sort((a, b) => a.d < b.d ? -1 : 1);
+  if (e.w) D.me.w = e.w;
+  save(); haptic(); toast('Замер записан'); render();
+}
+function streak(){
+  const wk = k => key(add(parse(k), -dow(parse(k))));
+  const weeks = new Set(Object.values(D.log).filter(e => e.st === 'done').map(e => wk(e.d)));
+  let m = add(parse(TODAY), -dow(parse(TODAY))), n = 0;
+  if (!weeks.has(key(m))) m = add(m, -7);
+  while (weeks.has(key(m))) { n++; m = add(m, -7); }
+  return n;
+}
+function chart(){
+  const pts = D.meas.filter(x => x.w); if (pts.length < 2) return '<div class="muted" style="font-size:12px;margin-top:8px">График веса появится после второго замера.</div>';
+  const W = 320, H = 90, ws = pts.map(p => p.w), lo = Math.min(...ws) - .5, hi = Math.max(...ws) + .5;
+  const xy = pts.map((p, i) => [12 + i * (W - 24) / (pts.length - 1), 10 + (hi - p.w) / (hi - lo) * (H - 20)]);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px"><polyline fill="none" stroke="#3B2A23" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${xy.map(p => p.join(',')).join(' ')}"/>${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${i === xy.length - 1 ? '#D4A5A0' : '#3B2A23'}"/>`).join('')}</svg>`;
+}
+let remT;
+function setRem(k, v){ D.rem[k] = v; save(); syncRem(); haptic(); render(); if (k === 'on' && v && !(tg && tg.initData)) toast('Напоминания работают, только когда приложение открыто в Telegram'); }
+function syncRem(){
+  clearTimeout(remT);
+  remT = setTimeout(() => {
+    if (!(tg && tg.initData)) return;
+    const P = sched(), plan = {};
+    Object.keys(P.plan).sort().slice(0, 40).forEach(k => plan[k] = SES[P.plan[k]][1]);
+    fetch(WORKER + '/prefs', { method: 'POST', headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ initData: tg.initData, on: !!D.rem.on, t: D.rem.t, tz: -new Date().getTimezoneOffset(), plan }) }).catch(() => {});
+  }, 1200);
+}
+function writeVarya(){
+  if (!isFull()) { toast('Чат с Варей есть в полном тарифе'); return; }
+  if (!VARYA_USER) { toast('Тест: здесь откроется чат с Варей'); return; }
+  tg ? tg.openTelegramLink('https://t.me/' + VARYA_USER) : open('https://t.me/' + VARYA_USER);
+}
+function openChannel(){
+  if (!VARYA_CHANNEL) { toast('Тест: здесь откроется канал Вари'); return; }
+  tg ? tg.openTelegramLink(VARYA_CHANNEL) : open(VARYA_CHANNEL);
+}
+const sec = t => `<div class="label" style="margin:24px 0 10px">${t}</div>`;
+const inp = (id, label, val, on, bg) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--muted)">${label}<input id="${id}" inputmode="decimal" value="${val == null ? '' : fmt(val)}" ${on ? `onchange="${on}"` : ''} style="width:100%;border:none;background:${bg || 'var(--beige)'};border-radius:12px;padding:11px 10px;font:600 15px Montserrat,sans-serif;color:var(--ink)"></label>`;
+const seg2 = (opts, cur, fn) => `<div class="seg" style="grid-template-columns:repeat(${opts.length},1fr);margin-top:8px">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="${fn}('${v}')">${l}</button>`).join('')}</div>`;
+const linkRow = (title, sub, fn, lock) => `<button class="row" style="background:var(--beige);margin-top:8px" onclick="${fn}()"><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${title}</div><div class="muted" style="font-size:12px;margin-top:2px">${sub}</div></div>${lock ? ic.lock : ic.arrow}</button>`;
+
+V.profile = () => {
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, ph = u && u.photo_url;
+  const N = norm(), done = doneCount(), st = streak(), m0 = D.meas[0], m1 = D.meas[D.meas.length - 1];
+  const delta = (k, unit) => m0 && m1 && m0 !== m1 && m0[k] && m1[k] ? `<span style="color:var(--choc);font-weight:600">${m1[k] - m0[k] > 0 ? '+' : '−'}${fmt(Math.abs(m1[k] - m0[k]))} ${unit}</span>` : '';
+  const times = []; for (let h = 6; h <= 22; h++) { times.push(pad(h) + ':00'); if (h < 22) times.push(pad(h) + ':30'); }
+  return `
+  <div style="display:flex;align-items:center;gap:14px">
+    <div style="width:64px;height:64px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font:500 26px 'Playfair Display',serif">${ph ? `<img src="${ph}" style="width:100%;height:100%;object-fit:cover">` : name[0]}</div>
+    <div><h1 class="serif" style="font-size:26px;margin:0">${name}</h1><div class="muted" style="font-size:13px;margin-top:2px">Марафон Вари · неделя ${weekNo()}</div></div>
+  </div>
+
+  ${sec('Мой тариф')}
+  <div class="card dark">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:22px">${D.tariff ? TAR[D.tariff] : 'Не выбран'}</span><span style="font-size:12px;color:rgba(242,234,223,.75)">${D.until ? 'доступ до ' + parse(D.until).getDate() + ' ' + MG[parse(D.until).getMonth()] : D.tariff === 'free' ? 'бесплатно' : ''}</span></div>
+    <div style="font-size:12px;line-height:1.45;color:rgba(242,234,223,.8);margin-top:6px">${isFull() ? 'Открыты все блоки и чат с Варей.' : D.tariff ? 'Часть блоков закрыта. В полном тарифе всё, плюс обратная связь от Вари.' : 'Начни бесплатно или сразу выбери полный формат.'}</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="mini" style="background:var(--milk);color:var(--choc)" onclick="S.plan='full';go('tariff')">${isFull() ? 'Продлить' : 'Перейти на полный'}</button></div>
+  </div>
+
+  ${sec('Мои данные')}
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${inp('mh', 'Рост, см', D.me.h, "setMe('h',this.value)")}${inp('mwt', 'Вес, кг', D.me.w, "setMe('w',this.value)")}${inp('ma', 'Возраст', D.me.a, "setMe('a',this.value)")}</div>
+  ${seg2([['f', 'Женщина'], ['m', 'Мужчина']], D.me.sex, "setMe.bind(null,'sex')")}
+  ${seg2([['1.2', 'Мало двигаюсь'], ['1.375', 'Средне'], ['1.55', 'Много']], D.me.act, "setMe.bind(null,'act')")}
+  ${seg2([['lose', 'Снизить вес'], ['keep', 'Держать'], ['gain', 'Набрать']], D.me.goal, "setMe.bind(null,'goal')")}
+  <div class="card" style="background:var(--pink);margin-top:10px">${N ? `<div style="font-size:12px;font-weight:600">Моя норма в день</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span class="serif" style="font-size:30px">${N.kcal}</span><span style="font-size:13px">ккал</span></div><div style="font-size:13px;margin-top:4px">Белки ${N.p} г · Жиры ${N.f} г · Углеводы ${N.c} г</div>` : '<div style="font-size:13px;line-height:1.45">Заполни рост, вес и возраст, и здесь появится твоя норма КБЖУ.</div>'}</div>
+
+  ${sec('Прогресс')}
+  <div class="grid2">
+    <div class="card" style="background:var(--beige)"><div class="serif" style="font-size:30px">${done}<span style="font-size:16px"> / ${SES.length}</span></div><div class="muted" style="font-size:12px;margin-top:2px">тренировок пройдено</div></div>
+    <div class="card" style="background:var(--beige)"><div class="serif" style="font-size:30px">${st}</div><div class="muted" style="font-size:12px;margin-top:2px">${st === 1 ? 'неделя' : st >= 2 && st <= 4 ? 'недели' : 'недель'} подряд без пропусков</div></div>
+  </div>
+  <div class="card" style="background:var(--beige);margin-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-weight:600;font-size:14px">Замеры</div><div style="font-size:12px">${delta('w', 'кг')}</div></div>
+    ${m1 ? `<div class="muted" style="font-size:12px;margin-top:4px">Последний: ${nice(m1.d)}${m1.w ? ' · ' + fmt(m1.w) + ' кг' : ''}${m1.waist ? ' · талия ' + fmt(m1.waist) : ''}${m1.hips ? ' · бёдра ' + fmt(m1.hips) : ''}</div>` : '<div class="muted" style="font-size:12px;margin-top:4px">Записывай раз в неделю, лучше утром натощак.</div>'}
+    ${chart()}
+    ${m0 && m1 && m0 !== m1 ? `<div style="font-size:12px;margin-top:6px">С начала: ${[delta('w', 'кг'), delta('waist', 'см талия'), delta('hips', 'см бёдра')].filter(Boolean).join(' · ')}</div>` : ''}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${inp('mw', 'Вес, кг', null, '', 'var(--milk)')}${inp('mwa', 'Талия, см', null, '', 'var(--milk)')}${inp('mhi', 'Бёдра, см', null, '', 'var(--milk)')}</div>
+    <button class="btn" style="margin-top:10px;padding:13px" onclick="addMeas()">Записать замер</button>
+  </div>
+
+  ${sec('Расписание')}
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${WD.map((w, n) => `<button class="dchip ${D.days.includes(n) ? 'on' : ''}" onclick="toggleDay(${n})">${w}</button>`).join('')}</div>
+  <div class="card" style="background:var(--beige);margin-top:10px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="flex-grow:1"><div style="font-weight:600;font-size:14px">Напоминать о тренировке</div><div class="muted" style="font-size:12px;margin-top:2px">бот напишет в чат в дни тренировок</div></div>
+      <button onclick="setRem('on',${!D.rem.on})" aria-label="Напоминания" style="width:52px;height:30px;border-radius:99px;border:none;background:${D.rem.on ? 'var(--choc)' : 'rgba(59,42,35,.25)'};position:relative;flex-shrink:0"><span style="position:absolute;top:3px;left:${D.rem.on ? 25 : 3}px;width:24px;height:24px;border-radius:50%;background:var(--milk);transition:.2s"></span></button>
+    </div>
+    ${D.rem.on ? `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px"><span>Время</span><select onchange="setRem('t',this.value)" style="border:none;background:var(--milk);border-radius:10px;padding:9px 12px;font:600 15px Montserrat,sans-serif;color:var(--ink)">${times.map(t => `<option ${t === D.rem.t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+  </div>
+
+  ${sec('Связь с Варей')}
+  ${linkRow('Написать Варе', isFull() ? 'вопросы по технике и питанию' : 'в полном тарифе', 'writeVarya', !isFull())}
+  ${linkRow('Канал Вари', 'новости марафона и полезные посты', 'openChannel')}
+  <button onclick="resetPlan()" style="border:none;background:none;color:var(--muted);font-size:12px;margin-top:22px;text-decoration:underline;padding:0">Тест: начать всё заново</button>`;
+};
+function buy(){ D.tariff = S.plan; D.until = S.plan === 'free' ? null : key(add(new Date(), 56)); save(); S.justPaid = true; toast(S.plan === 'free' ? 'Бесплатный тариф подключён' : 'Тест: здесь откроется страница оплаты Prodamus'); render(); }
 function render(){
   app.innerHTML = V[S.view]();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.go===S.view));
-  if (tg) { S.view==='home' || (S.view==='calendar' && !S.stack.length) ? tg.BackButton.hide() : tg.BackButton.show(); }
+  if (tg) { S.view==='home' || ((S.view==='calendar'||S.view==='profile') && !S.stack.length) ? tg.BackButton.hide() : tg.BackButton.show(); }
 }
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ const g=b.dataset.go; if(g==='home'||g==='calendar'){ if(g==='calendar'){S.sel=null;S.mo=0;} S.stack=[];S.view=g;render();window.scrollTo(0,0);} else go('soon'); });
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ const g=b.dataset.go; if(g==='home'||g==='calendar'||g==='profile'){ if(g==='calendar'){S.sel=null;S.mo=0;} S.stack=[];S.view=g;render();window.scrollTo(0,0);} else go('soon'); });
 const qs=new URLSearchParams(location.search).get('s')||'';
-const hm=((location.hash||'').match(/^#(strength|nutrition|tariff|workout|calendar)\b/)||[])[1]||'';
+const hm=((location.hash||'').match(/^#(strength|nutrition|tariff|workout|calendar|profile)\b/)||[])[1]||'';
 const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';
 const h=[qs,hm,sp].find(x=>V[x]&&x!=='home');
 if (h) { S.stack=['home']; S.view=h; }
 save();
+if (D.rem.on) syncRem();
 render();
 </script>
 </body>
