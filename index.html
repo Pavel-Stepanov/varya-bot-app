@@ -71,7 +71,7 @@ h1{margin:4px 0 0;font-size:30px;line-height:1.1}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .mini{border:none;background:rgba(242,234,223,.14);color:var(--milk);border-radius:12px;padding:10px 8px;font-size:13px;font-weight:600;flex:1}
-.ghost{border:1.5px solid var(--choc);background:transparent;color:var(--ink);border-radius:14px;padding:12px;font-size:14px;font-weight:600;flex:1}
+.ghost{border:1.5px solid var(--choc);background:transparent;color:var(--ink);border-radius:14px;padding:12px 6px;font-size:13px;font-weight:600;flex:1}
 .dchip{border:none;border-radius:12px;padding:10px 0;font-size:13px;font-weight:600;background:var(--beige);color:var(--ink)}
 .dchip.on{background:var(--choc);color:var(--milk)}
 .item{display:flex;align-items:center;gap:12px;background:var(--beige);border-radius:16px;padding:12px 14px;margin-top:8px}
@@ -150,7 +150,7 @@ const doneCount = () => Object.values(D.log).filter(e => e.st === 'done').length
 const weekNo = () => Math.max(1, Math.floor((parse(TODAY) - add(parse(D.start), -dow(parse(D.start)))) / 864e5 / 7) + 1);
 
 function markDone(i){ D.log[i] = { st: 'done', d: TODAY }; save(); try { tg && tg.HapticFeedback.notificationOccurred('success'); } catch(e){} }
-function skip(i){ D.log[i] = { st: 'skip', d: TODAY }; save(); haptic(); const P = sched(); toast(P.plan[TODAY] != null ? 'Пропустили. Следующая тренировка уже сегодня' : 'Пропустили'); render(); }
+function skip(i, k){ D.log[i] = { st: 'skip', d: k && k > TODAY ? k : TODAY }; save(); haptic(); const P = sched(); toast(P.plan[TODAY] != null ? 'Пропустили. Следующая тренировка уже сегодня' : 'Пропустили'); render(); }
 function postpone(k){ if (!D.off.includes(k)) D.off.push(k); D.extra = D.extra.filter(x => x !== k); save(); haptic(); const P = sched(); toast('Перенесли. Всё расписание сдвинулось на одну тренировку вперёд'); render(); }
 function unpostpone(k){ D.off = D.off.filter(x => x !== k); save(); haptic(); render(); }
 function doToday(){ D.off = D.off.filter(x => x !== TODAY); if (!D.extra.includes(TODAY)) D.extra.push(TODAY); save(); haptic(); render(); }
@@ -228,7 +228,7 @@ calendar: () => {
   const ev = P.map[sel] || [], pi = P.plan[sel];
   let det = ev.map(x => `<div class="item"><span class="badge" style="background:${x.st==='done'?'var(--choc)':'transparent'};border:${x.st==='done'?'none':'1.5px dashed var(--pink)'};width:30px;height:30px">${x.st==='done'?check('#F2EADF'):''}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[x.i][1]}</div><div class="muted" style="font-size:12px">${x.st==='done'?'пройдено':'пропущено'}</div></div><button onclick="openW(${x.i})" style="border:none;background:none;padding:4px">${ic.arrow}</button></div>`).join('');
   if (pi != null) det += `<div class="item" style="flex-wrap:wrap"><span class="badge" style="background:var(--milk);color:var(--choc);width:30px;height:30px">${nOf(pi)}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[pi][1]}</div><div class="muted" style="font-size:12px">${BLK[SES[pi][0]][0]} · ${SES[pi][2]}</div></div>
-    <div style="display:flex;gap:8px;width:100%;margin-top:4px"><button class="ghost" onclick="openW(${pi})">Открыть</button><button class="ghost" onclick="postpone('${sel}')">Перенести</button></div></div>`;
+    <div style="display:flex;gap:8px;width:100%;margin-top:4px"><button class="ghost" onclick="openW(${pi})">Открыть</button><button class="ghost" onclick="postpone('${sel}')">Перенести</button><button class="ghost" onclick="skip(${pi},'${sel}')">Пропустить</button></div></div>`;
   if (!det) det = `<div class="item muted" style="font-size:14px">${sel < TODAY ? 'Тренировки не было' : D.off.includes(sel) ? 'Тренировку перенесли с этого дня' : 'День отдыха'}</div>`;
   return `
   <h1 class="serif" style="font-size:28px">Календарь <span class="it">тренировок</span></h1>
