@@ -125,11 +125,11 @@ const TODAY = key(new Date());
 const nice = k => { if (k === TODAY) return 'сегодня'; if (k === key(add(new Date(), 1))) return 'завтра'; const d = parse(k); return WD[dow(d)] + ', ' + d.getDate() + ' ' + MG[d.getMonth()]; };
 // ---------- Состояние пользователя: хранится в Telegram (CloudStorage), запасной вариант — localStorage ----------
 const SKEY = 'varya_plan_v1';
-const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [], ex: {}, tariff: null, until: null, me: { sex: 'f', act: '1.375', goal: 'lose' }, meas: [], rem: { on: false, t: '09:00' } });
+const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [], ex: {}, tariff: null, until: null, me: { sex: 'f', act: '1.375', goal: 'lose' }, meas: [] });
 let D = fresh();
 try { const l = localStorage.getItem(SKEY); if (l) D = Object.assign(fresh(), JSON.parse(l)); } catch(e){}
 const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
-function save(){ const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} if (D.rem && D.rem.on) syncRem(); }
+function save(){ const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} }
 if (cloud) try { tg.CloudStorage.getItem(SKEY, (err, v) => { if (!err && v) { try { D = Object.assign(fresh(), JSON.parse(v)); render(); } catch(e){} } }); } catch(e){}
 
 // Раскладка: пройденные/пропущенные стоят на своих датах; оставшиеся по порядку ложатся на дни тренировок, начиная с сегодня.
@@ -319,7 +319,6 @@ tariff: () => {
   <div class="muted" style="text-align:center;font-size:12px;margin-top:10px">Безопасная оплата через Prodamus · карта, СБП</div>`;}
 };
 // ---------- Профиль ----------
-const WORKER = 'https://varya-bot.pavelstepanovpavel.workers.dev';
 const VARYA_USER = '';   // ник Вари в Telegram без @, например 'varya_fit'
 const VARYA_CHANNEL = ''; // ссылка на канал, например 'https://t.me/varya_channel'
 const TAR = { free: 'Старт', base: 'Базовый', full: 'Полный' };
@@ -356,21 +355,6 @@ function chart(){
   const xy = pts.map((p, i) => [12 + i * (W - 24) / (pts.length - 1), 10 + (hi - p.w) / (hi - lo) * (H - 20)]);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px"><polyline fill="none" stroke="#3B2A23" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${xy.map(p => p.join(',')).join(' ')}"/>${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${i === xy.length - 1 ? '#D4A5A0' : '#3B2A23'}"/>`).join('')}</svg>`;
 }
-let remT;
-function setRem(k, v){ D.rem[k] = v; save(); syncRem(); haptic(); render(); if (k === 'on' && v && !(tg && tg.initData)) toast('Напоминания работают, только когда приложение открыто в Telegram'); }
-function syncRem(){
-  clearTimeout(remT);
-  remT = setTimeout(() => {
-    if (!(tg && tg.initData)) return;
-    const P = sched(), plan = {};
-    Object.keys(P.plan).sort().slice(0, 40).forEach(k => plan[k] = SES[P.plan[k]][1]);
-    const sig = JSON.stringify([!!D.rem.on, D.rem.t, -new Date().getTimezoneOffset(), plan]);
-    if (sig === D.rem.sig) return;
-    fetch(WORKER + '/prefs', { method: 'POST', headers: { 'content-type': 'text/plain' },
-      body: JSON.stringify({ initData: tg.initData, on: !!D.rem.on, t: D.rem.t, tz: -new Date().getTimezoneOffset(), plan }) })
-      .then(r => { if (r.ok) { D.rem.sig = sig; const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} } }).catch(() => {});
-  }, 1200);
-}
 function writeVarya(){
   if (!isFull()) { toast('Чат с Варей есть в полном тарифе'); return; }
   if (!VARYA_USER) { toast('Тест: здесь откроется чат с Варей'); return; }
@@ -389,7 +373,6 @@ V.profile = () => {
   const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, ph = u && u.photo_url;
   const N = norm(), done = doneCount(), st = streak(), m0 = D.meas[0], m1 = D.meas[D.meas.length - 1];
   const delta = (k, unit) => m0 && m1 && m0 !== m1 && m0[k] && m1[k] ? `<span style="color:var(--choc);font-weight:600">${m1[k] - m0[k] > 0 ? '+' : '−'}${fmt(Math.abs(m1[k] - m0[k]))} ${unit}</span>` : '';
-  const times = []; for (let h = 6; h <= 22; h++) { times.push(pad(h) + ':00'); if (h < 22) times.push(pad(h) + ':30'); }
   return `
   <div style="display:flex;align-items:center;gap:14px">
     <div style="width:64px;height:64px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font:500 26px 'Playfair Display',serif">${ph ? `<img src="${ph}" style="width:100%;height:100%;object-fit:cover">` : name[0]}</div>
@@ -426,13 +409,7 @@ V.profile = () => {
 
   ${sec('Расписание')}
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${WD.map((w, n) => `<button class="dchip ${D.days.includes(n) ? 'on' : ''}" onclick="toggleDay(${n})">${w}</button>`).join('')}</div>
-  <div class="card" style="background:var(--beige);margin-top:10px">
-    <div style="display:flex;align-items:center;gap:12px">
-      <div style="flex-grow:1"><div style="font-weight:600;font-size:14px">Напоминать о тренировке</div><div class="muted" style="font-size:12px;margin-top:2px">бот напишет в чат в дни тренировок</div></div>
-      <button onclick="setRem('on',${!D.rem.on})" aria-label="Напоминания" style="width:52px;height:30px;border-radius:99px;border:none;background:${D.rem.on ? 'var(--choc)' : 'rgba(59,42,35,.25)'};position:relative;flex-shrink:0"><span style="position:absolute;top:3px;left:${D.rem.on ? 25 : 3}px;width:24px;height:24px;border-radius:50%;background:var(--milk);transition:.2s"></span></button>
-    </div>
-    ${D.rem.on ? `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px"><span>Время</span><select onchange="setRem('t',this.value)" style="border:none;background:var(--milk);border-radius:10px;padding:9px 12px;font:600 15px Montserrat,sans-serif;color:var(--ink)">${times.map(t => `<option ${t === D.rem.t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
-  </div>
+  <div class="muted" style="font-size:12px;margin-top:8px">Отметь дни, в которые тебе удобно тренироваться. Календарь подстроится.</div>
 
   ${sec('Связь с Варей')}
   ${linkRow('Написать Варе', isFull() ? 'вопросы по технике и питанию' : 'в полном тарифе', 'writeVarya', !isFull())}
@@ -452,7 +429,6 @@ const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';
 const h=[qs,hm,sp].find(x=>V[x]&&x!=='home');
 if (h) { S.stack=['home']; S.view=h; }
 save();
-if (D.rem.on) syncRem();
 render();
 </script>
 </body>
