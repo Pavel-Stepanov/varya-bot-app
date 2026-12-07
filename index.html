@@ -162,7 +162,11 @@ function render(){
   if (tg) { S.view==='home' ? tg.BackButton.hide() : tg.BackButton.show(); }
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='home'){S.stack=[];S.view='home';render();} else go('soon'); });
-const h=(location.hash||'').slice(1); if (V[h] && h!=='home') { S.stack=['home']; S.view=h; }
+const qs=new URLSearchParams(location.search).get('s')||'';
+const hm=((location.hash||'').match(/^#(strength|nutrition|tariff|workout)\b/)||[])[1]||'';
+const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';
+const h=[qs,hm,sp].find(x=>V[x]&&x!=='home');
+if (h) { S.stack=['home']; S.view=h; }
 render();
 </script>
 </body>
