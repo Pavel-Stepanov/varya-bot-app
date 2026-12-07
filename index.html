@@ -34,6 +34,9 @@ h1{margin:4px 0 0;font-size:30px;line-height:1.1}
 .seg button{border:none;border-radius:11px;padding:11px 6px;font-size:13px;font-weight:600;background:transparent;color:var(--ink)}
 .seg button.on{background:var(--choc);color:var(--milk)}
 .ex{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(59,42,35,.12)}
+.ex.done .nm{text-decoration:line-through;color:rgba(28,21,18,.5)}
+.ex{width:100%;background:none;border-left:none;border-right:none;border-top:none;color:inherit;text-align:left;font-family:inherit}
+.num.on{background:var(--choc);border-color:var(--choc)}
 .num{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--choc);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
 .video{background:var(--ink);height:220px;margin:-16px -16px 0;position:relative;display:flex;align-items:center;justify-content:center}
 .play{width:68px;height:68px;border-radius:50%;border:none;background:var(--milk);display:flex;align-items:center;justify-content:center}
@@ -122,7 +125,7 @@ const TODAY = key(new Date());
 const nice = k => { if (k === TODAY) return 'сегодня'; if (k === key(add(new Date(), 1))) return 'завтра'; const d = parse(k); return WD[dow(d)] + ', ' + d.getDate() + ' ' + MG[d.getMonth()]; };
 // ---------- Состояние пользователя: хранится в Telegram (CloudStorage), запасной вариант — localStorage ----------
 const SKEY = 'varya_plan_v1';
-const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [] });
+const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [], ex: {} });
 let D = fresh();
 try { const l = localStorage.getItem(SKEY); if (l) D = Object.assign(fresh(), JSON.parse(l)); } catch(e){}
 const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
@@ -156,6 +159,13 @@ function unpostpone(k){ D.off = D.off.filter(x => x !== k); save(); haptic(); re
 function doToday(){ D.off = D.off.filter(x => x !== TODAY); if (!D.extra.includes(TODAY)) D.extra.push(TODAY); save(); haptic(); render(); }
 function toggleDay(n){ if (D.days.includes(n)) { if (D.days.length === 1) { toast('Нужен хотя бы один день'); return; } D.days = D.days.filter(x => x !== n); } else D.days = [...D.days, n].sort(); save(); haptic(); render(); }
 function resetPlan(){ D = fresh(); save(); S.sel = null; S.mo = 0; toast('Расписание начато заново'); render(); }
+function tick(i, k, n){
+  if (D.log[i] && D.log[i].st === 'done') return;
+  const a = D.ex[i] || []; D.ex[i] = a.includes(k) ? a.filter(x => x !== k) : [...a, k];
+  haptic();
+  if (D.ex[i].length >= n) { delete D.ex[i]; markDone(i); render(); toast('Тренировка завершена и отмечена в календаре'); setTimeout(back, 900); return; }
+  save(); render();
+}
 function openW(i){ S.cur = i; go('workout'); }
 
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200);}
@@ -228,7 +238,7 @@ calendar: () => {
   const ev = P.map[sel] || [], pi = P.plan[sel];
   let det = ev.map(x => `<div class="item"><span class="badge" style="background:${x.st==='done'?'var(--choc)':'transparent'};border:${x.st==='done'?'none':'1.5px dashed var(--pink)'};width:30px;height:30px">${x.st==='done'?check('#F2EADF'):''}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[x.i][1]}</div><div class="muted" style="font-size:12px">${x.st==='done'?'пройдено':'пропущено'}</div></div><button onclick="openW(${x.i})" style="border:none;background:none;padding:4px">${ic.arrow}</button></div>`).join('');
   if (pi != null) det += `<div class="item" style="flex-wrap:wrap"><span class="badge" style="background:var(--milk);color:var(--choc);width:30px;height:30px">${nOf(pi)}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[pi][1]}</div><div class="muted" style="font-size:12px">${BLK[SES[pi][0]][0]} · ${SES[pi][2]}</div></div>
-    <div style="display:flex;gap:8px;width:100%;margin-top:4px"><button class="ghost" onclick="openW(${pi})">Открыть</button><button class="ghost" onclick="postpone('${sel}')">Перенести</button><button class="ghost" onclick="skip(${pi},'${sel}')">Пропустить</button></div></div>`;
+    <div style="display:flex;gap:8px;width:100%;margin-top:4px"><button class="ghost" onclick="openW(${pi})">Начать</button><button class="ghost" onclick="postpone('${sel}')">Перенести</button><button class="ghost" onclick="skip(${pi},'${sel}')">Пропустить</button></div></div>`;
   if (!det) det = `<div class="item muted" style="font-size:14px">${sel < TODAY ? 'Тренировки не было' : D.off.includes(sel) ? 'Тренировку перенесли с этого дня' : 'День отдыха'}</div>`;
   return `
   <h1 class="serif" style="font-size:28px">Календарь <span class="it">тренировок</span></h1>
@@ -263,7 +273,7 @@ workout: () => { const P = sched(); let i = S.cur; if (i == null) i = P.plan[TOD
   const [first, ...rest] = w[1].split(' ');
   const foot = st==='done'
     ? `<div class="btn" style="margin-top:18px;background:var(--beige);color:var(--choc);text-align:center">${check('#3B2A23')} Пройдено ${nice(D.log[i].d)}</div>`
-    : `<button class="btn" style="margin-top:18px" onclick="markDone(${i});toast('Отлично! Тренировка отмечена в календаре');back()">Отметить выполненной</button>
+    : `<button class="btn" style="margin-top:18px" onclick="delete D.ex[${i}];markDone(${i});toast('Отлично! Тренировка отмечена в календаре');back()">Завершить тренировку</button>
        ${st==='skip' ? '' : `<div style="display:flex;gap:8px;margin-top:8px">${st==='today' ? `<button class="ghost" onclick="postpone(TODAY);back()">Перенести</button>` : ''}<button class="ghost" onclick="skip(${i});back()">Пропустить</button></div>`}
        <div class="muted" style="text-align:center;font-size:12px;margin-top:10px">${st==='today'?'По плану на сегодня':st==='skip'?'Эту тренировку ты пропустила, но её можно сделать':'По плану: '+nice(P.at[i])}</div>`;
   return `
@@ -276,7 +286,9 @@ workout: () => { const P = sched(); let i = S.cur; if (i == null) i = P.plan[TOD
   <h1 class="serif" style="font-size:28px">${first} <span class="it">${rest.join(' ')}</span></h1>
   <div class="seg" style="margin-top:14px"><button class="${t?'on':''}" onclick="S.mode='tech';render()">1. Разбор техники</button><button class="${t?'':'on'}" onclick="S.mode='tog';render()">2. Тренируемся вместе</button></div>
   <p style="font-size:13px;line-height:1.45;color:rgba(28,21,18,.8)">${t?'Сначала посмотри, как делать каждое упражнение: медленно и с подсказками.':'Включай и повторяй за мной в рабочем темпе, по 3 подхода. Пересматривать разбор не нужно.'}</p>
-  ${names.map((n,k)=>`<div class="ex"><div class="num">${k+1}</div><div style="flex-grow:1;font-size:14px;font-weight:500">${n}</div><div style="font-size:13px;font-weight:600;color:var(--choc)">${k===4?'3 × 40 с':'3 × 12'}</div></div>`).join('')}
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><div class="label">Упражнения</div><div style="font-size:13px;font-weight:600;color:var(--choc)">${st==='done'?names.length:(D.ex[i]||[]).length} из ${names.length}</div></div>
+  ${st==='done'?'':'<div class="muted" style="font-size:12px;margin-top:4px">Сделала упражнение? Нажми на него. После последнего тренировка завершится сама.</div>'}
+  ${names.map((n,k)=>{const on=st==='done'||(D.ex[i]||[]).includes(k);return `<button class="ex${on?' done':''}" onclick="tick(${i},${k},${names.length})"><div class="num${on?' on':''}">${on?check('#F2EADF'):k+1}</div><div class="nm" style="flex-grow:1;font-size:14px;font-weight:500">${n}</div><div style="font-size:13px;font-weight:600;color:var(--choc)">${k===4?'3 × 40 с':'3 × 12'}</div></button>`}).join('')}
   ${foot}`; },
 nutrition: () => `
   <div class="hero" style="background:var(--pink);color:var(--ink)">
