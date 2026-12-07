@@ -50,13 +50,38 @@ h1{margin:4px 0 0;font-size:30px;line-height:1.1}
 .nav button.on{color:var(--choc);font-weight:600}
 .toast{position:fixed;left:16px;right:16px;bottom:90px;background:var(--ink);color:var(--milk);padding:12px 16px;border-radius:14px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;text-align:center}
 .toast.show{opacity:1}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+.wd{border:none;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;padding:0}
+.wd .w{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase}
+.cell{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;position:relative}
+.c-plan{background:var(--beige)}
+.c-done{background:var(--choc);color:var(--milk)}
+.c-skip{color:rgba(28,21,18,.45);text-decoration:line-through;border:1.5px dashed var(--pink)}
+.c-today{box-shadow:0 0 0 2px var(--milk),0 0 0 4px var(--pink)}
+.c-sel{outline:2px solid var(--choc);outline-offset:3px}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 4px;justify-items:center}
+.mgrid .cell{width:36px;height:36px;font-size:13px;border:none;background-clip:padding-box}
+.mgrid button.cell{cursor:pointer;color:inherit;font-family:inherit;background:transparent}
+.mgrid button.c-plan{background:var(--beige)}
+.mgrid button.c-done{background:var(--choc)}
+.mgrid button.c-done{color:var(--milk)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 12px}
+.mhead button{width:38px;height:38px;border-radius:12px;border:none;background:var(--beige);display:flex;align-items:center;justify-content:center}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.mini{border:none;background:rgba(242,234,223,.14);color:var(--milk);border-radius:12px;padding:10px 8px;font-size:13px;font-weight:600;flex:1}
+.ghost{border:1.5px solid var(--choc);background:transparent;color:var(--ink);border-radius:14px;padding:12px;font-size:14px;font-weight:600;flex:1}
+.dchip{border:none;border-radius:12px;padding:10px 0;font-size:13px;font-weight:600;background:var(--beige);color:var(--ink)}
+.dchip.on{background:var(--choc);color:var(--milk)}
+.item{display:flex;align-items:center;gap:12px;background:var(--beige);border-radius:16px;padding:12px 14px;margin-top:8px}
 </style>
 </head>
 <body>
 <div id="app" class="wrap"></div>
 <nav class="nav" id="nav">
   <button data-go="home" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Программа</button>
-  <button data-go="soon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg>Прогресс</button>
+  <button data-go="calendar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Календарь</button>
   <button data-go="soon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Профиль</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -64,7 +89,7 @@ h1{margin:4px 0 0;font-size:30px;line-height:1.1}
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#F2EADF'); tg.setBackgroundColor('#F2EADF'); } catch(e){} }
 const name = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'Аня';
-const S = { view: 'home', stack: [], mode: 'tech', kcal: 1500, plan: 'full', paid: false };
+const S = { view: 'home', stack: [], mode: 'tech', kcal: 1500, plan: 'full', paid: false, cur: null, blk: 'str', mo: 0, sel: null };
 const app = document.getElementById('app');
 const ic = {
   play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="#3B2A23"><path d="M8 5v14l11-7z"/></svg>',
@@ -75,59 +100,184 @@ const ic = {
   food: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-3M9 13h6"/></svg>',
   star: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3B2A23" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8l5.5-.8z"/></svg>'
 };
-const workouts = [
-  ['Ноги + ягодицы','40 мин · 6 упражнений','done'],['Только ягодицы','изолированная техника · 30 мин','done'],
-  ['Без нагрузки на колени','минимальная нагрузка · 30 мин','done'],['Здоровая спина','25 мин · без веса','now'],
-  ['Мышцы живота','20 мин · коврик',''],['Верх тела: спина, руки, плечи','35 мин · гантели',''],['Всё тело','общая силовая · 45 мин','']
+// ---------- Программа: порядок тренировок (черновик, пока Варя не прислала структуру) ----------
+const SES = [
+  ['str','Ноги + ягодицы','40 мин'],['str','Только ягодицы','30 мин'],['mob','Мобильность суставов','20 мин'],
+  ['str','Без нагрузки на колени','30 мин'],['str','Здоровая спина','25 мин'],['mob','Растяжка задней поверхности','20 мин'],
+  ['str','Мышцы живота','20 мин'],['str','Верх тела: спина, руки, плечи','35 мин'],['mob','Раскрытие грудного отдела','15 мин'],
+  ['str','Всё тело','45 мин'],['mob','Расслабление после силовых','20 мин']
 ];
-function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800);}
+const BLK = { str: ['Силовые','тренировка','Блок 1','Силовые <span class="it">тренировки</span>','дома, с гантелями'], mob: ['Мобильность','практика','Блок 2','Мобильность <span class="it">и растяжка</span>','коврик, без веса'] };
+const nOf = i => SES.slice(0, i + 1).filter(x => x[0] === SES[i][0]).length;
+// ---------- Даты ----------
+const WD = ['пн','вт','ср','чт','пт','сб','вс'];
+const MG = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MN = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const pad = n => String(n).padStart(2, '0');
+const key = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dow = d => (d.getDay() + 6) % 7;
+const TODAY = key(new Date());
+const nice = k => { if (k === TODAY) return 'сегодня'; if (k === key(add(new Date(), 1))) return 'завтра'; const d = parse(k); return WD[dow(d)] + ', ' + d.getDate() + ' ' + MG[d.getMonth()]; };
+// ---------- Состояние пользователя: хранится в Telegram (CloudStorage), запасной вариант — localStorage ----------
+const SKEY = 'varya_plan_v1';
+const fresh = () => ({ start: TODAY, days: [0, 2, 4], log: {}, off: [], extra: [] });
+let D = fresh();
+try { const l = localStorage.getItem(SKEY); if (l) D = Object.assign(fresh(), JSON.parse(l)); } catch(e){}
+const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+function save(){ const v = JSON.stringify(D); try { localStorage.setItem(SKEY, v); } catch(e){} if (cloud) try { tg.CloudStorage.setItem(SKEY, v); } catch(e){} }
+if (cloud) try { tg.CloudStorage.getItem(SKEY, (err, v) => { if (!err && v) { try { D = Object.assign(fresh(), JSON.parse(v)); render(); } catch(e){} } }); } catch(e){}
+
+// Раскладка: пройденные/пропущенные стоят на своих датах; оставшиеся по порядку ложатся на дни тренировок, начиная с сегодня.
+function sched(){
+  const map = {}, plan = {}, at = {};
+  for (const i in D.log) { const e = D.log[i]; (map[e.d] = map[e.d] || []).push({ i: +i, st: e.st }); }
+  const q = SES.map((_, i) => i).filter(i => !D.log[i]);
+  let d = new Date(); d.setHours(12); let g = 0;
+  while (q.length && g++ < 800) {
+    const k = key(d);
+    const train = (D.days.includes(dow(d)) || D.extra.includes(k)) && !D.off.includes(k);
+    const busy = (map[k] || []).some(x => x.st === 'done');
+    if (train && !busy) { const i = q.shift(); plan[k] = i; at[i] = k; }
+    d = add(d, 1);
+  }
+  return { map, plan, at };
+}
+const stOf = (i, P) => D.log[i] ? D.log[i].st : (P.at[i] === TODAY ? 'today' : 'plan');
+const nextKey = P => Object.keys(P.plan).sort().find(k => k > TODAY);
+const doneCount = () => Object.values(D.log).filter(e => e.st === 'done').length;
+const weekNo = () => Math.max(1, Math.floor((parse(TODAY) - add(parse(D.start), -dow(parse(D.start)))) / 864e5 / 7) + 1);
+
+function markDone(i){ D.log[i] = { st: 'done', d: TODAY }; save(); try { tg && tg.HapticFeedback.notificationOccurred('success'); } catch(e){} }
+function skip(i){ D.log[i] = { st: 'skip', d: TODAY }; save(); haptic(); const P = sched(); toast(P.plan[TODAY] != null ? 'Пропустили. Следующая тренировка уже сегодня' : 'Пропустили'); render(); }
+function postpone(k){ if (!D.off.includes(k)) D.off.push(k); D.extra = D.extra.filter(x => x !== k); save(); haptic(); const P = sched(); toast('Перенесли. Всё расписание сдвинулось на одну тренировку вперёд'); render(); }
+function unpostpone(k){ D.off = D.off.filter(x => x !== k); save(); haptic(); render(); }
+function doToday(){ D.off = D.off.filter(x => x !== TODAY); if (!D.extra.includes(TODAY)) D.extra.push(TODAY); save(); haptic(); render(); }
+function toggleDay(n){ if (D.days.includes(n)) { if (D.days.length === 1) { toast('Нужен хотя бы один день'); return; } D.days = D.days.filter(x => x !== n); } else D.days = [...D.days, n].sort(); save(); haptic(); render(); }
+function resetPlan(){ D = fresh(); save(); S.sel = null; S.mo = 0; toast('Расписание начато заново'); render(); }
+function openW(i){ S.cur = i; go('workout'); }
+
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200);}
 function haptic(){ try{ tg && tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
 function go(v){ if(v==='soon'){toast('Этот раздел появится позже');return;} haptic(); if(v!==S.view){S.stack.push(S.view);S.view=v;} render(); window.scrollTo(0,0); }
 function back(){ S.view = S.stack.pop() || 'home'; render(); window.scrollTo(0,0); }
 if (tg) tg.BackButton.onClick(back);
 
+const check = c => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+function cellCls(k, P){
+  const ev = P.map[k] || []; let c = 'cell';
+  if (ev.some(x => x.st === 'done')) c += ' c-done';
+  else if (P.plan[k] != null) c += ' c-plan';
+  else if (ev.some(x => x.st === 'skip')) c += ' c-skip';
+  if (k === TODAY) c += ' c-today';
+  return c;
+}
+
+function todayCard(P){
+  const i = P.plan[TODAY], doneT = (P.map[TODAY] || []).filter(x => x.st === 'done'), nk = nextKey(P);
+  const nxt = nk ? `<div style="font-size:12px;color:rgba(242,234,223,.75);margin-top:10px">Следующая: ${SES[P.plan[nk]][1]}, ${nice(nk)}</div>` : '';
+  const ring = `<svg width="58" height="58" viewBox="0 0 58 58" style="flex-shrink:0"><circle cx="29" cy="29" r="24" fill="none" stroke="rgba(242,234,223,0.2)" stroke-width="6"/><circle cx="29" cy="29" r="24" fill="none" stroke="#D4A5A0" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(151 * doneCount() / SES.length).toFixed(1)} 151" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle" font-family="Montserrat" font-size="13" font-weight="700" fill="#F2EADF">${doneCount()}/${SES.length}</text></svg>`;
+  const head = (sub, title, btn) => `<div style="display:flex;align-items:center;gap:16px">${ring}<div style="flex-grow:1"><div style="font-size:12px;color:rgba(242,234,223,.75)">${sub}</div><div style="font-weight:600;font-size:15px;margin-top:4px">${title}</div></div>${btn || ''}</div>`;
+  let body;
+  if (i != null) {
+    body = head('Сегодня · ' + BLK[SES[i][0]][0].toLowerCase(), SES[i][1] + ' · ' + SES[i][2],
+      `<button onclick="openW(${i})" aria-label="Начать" style="width:44px;height:44px;border-radius:50%;border:none;background:var(--milk);display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic.play}</button>`)
+      + `<div style="display:flex;gap:8px;margin-top:14px"><button class="mini" onclick="postpone(TODAY)">Перенести</button><button class="mini" onclick="skip(${i})">Пропустить</button></div>`;
+  } else if (doneT.length) {
+    body = head('Сегодня', `${check('#D4A5A0')} ${SES[doneT[0].i][1]}: пройдено`) + nxt;
+  } else if (Object.keys(P.plan).length === 0) {
+    body = head('Марафон', 'Все тренировки пройдены. Ты молодец!');
+  } else if (D.off.includes(TODAY)) {
+    body = head('Сегодня', 'Тренировку перенесли') + nxt + `<div style="display:flex;gap:8px;margin-top:12px"><button class="mini" onclick="unpostpone(TODAY)">Вернуть на сегодня</button></div>`;
+  } else {
+    body = head('Сегодня', 'День отдыха') + nxt + `<div style="display:flex;gap:8px;margin-top:12px"><button class="mini" onclick="doToday()">Сделать сегодня</button></div>`;
+  }
+  return `<div class="card dark" style="margin-top:16px">${body}</div>`;
+}
+
+function weekStrip(P){
+  const mon = add(parse(TODAY), -dow(parse(TODAY)));
+  return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:20px"><div class="label">Эта неделя</div><button onclick="S.sel=null;S.mo=0;go('calendar')" style="border:none;background:none;font-size:13px;font-weight:600;color:var(--choc);padding:0">Календарь →</button></div>
+  <div class="week" style="margin-top:10px">${[0,1,2,3,4,5,6].map(n => { const k = key(add(mon, n)); const done = (P.map[k] || []).some(x => x.st === 'done');
+    return `<button class="wd" onclick="S.sel='${k}';S.mo=0;go('calendar')"><span class="w">${WD[n]}</span><span class="${cellCls(k, P)}">${done ? check('#F2EADF') : parse(k).getDate()}</span></button>`; }).join('')}</div>`;
+}
+
 const V = {
-home: () => `
+home: () => { const P = sched(); return `
   <div class="muted" style="font-size:13px">Привет, ${name}</div>
   <h1 class="serif">Твой марафон</h1>
-  <div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--choc);color:var(--milk);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:var(--pink)"></span>Неделя 1</div>
-  <div class="card dark" style="display:flex;align-items:center;gap:16px;margin-top:16px">
-    <svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="rgba(242,234,223,0.2)" stroke-width="6"/><circle cx="29" cy="29" r="24" fill="none" stroke="#D4A5A0" stroke-width="6" stroke-linecap="round" stroke-dasharray="65 151" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle" font-family="Montserrat" font-size="14" font-weight="700" fill="#F2EADF">3/7</text></svg>
-    <div style="flex-grow:1"><div style="font-size:12px;color:rgba(242,234,223,.75)">Сегодня</div><div style="font-weight:600;font-size:15px;margin-top:4px">Здоровая спина · 25 мин</div></div>
-    <button onclick="go('workout')" aria-label="Начать" style="width:44px;height:44px;border-radius:50%;border:none;background:var(--milk);display:flex;align-items:center;justify-content:center">${ic.play}</button>
-  </div>
-  <div class="label" style="margin:20px 0 10px">Блоки программы</div>
+  <div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--choc);color:var(--milk);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:var(--pink)"></span>Неделя ${weekNo()}</div>
+  ${todayCard(P)}
+  ${weekStrip(P)}
+  <div class="label" style="margin:22px 0 10px">Блоки программы</div>
   <div class="grid2">
-    <button class="tile" onclick="go('strength')">${ic.dumb}<div><div class="t">Силовые тренировки</div><div class="s">7 тренировок</div></div></button>
-    <button class="tile" onclick="go('strength')">${ic.mob}<div><div class="t">Мобильность и растяжка</div><div class="s">4 практики</div></div></button>
+    <button class="tile" onclick="S.blk='str';go('strength')">${ic.dumb}<div><div class="t">Силовые тренировки</div><div class="s">7 тренировок</div></div></button>
+    <button class="tile" onclick="S.blk='mob';go('strength')">${ic.mob}<div><div class="t">Мобильность и растяжка</div><div class="s">4 практики</div></div></button>
     <button class="tile pink" onclick="go('nutrition')">${ic.food}<div><div class="t">Питание без диет</div><div class="s" style="color:rgba(28,21,18,.8)">КБЖУ, меню, рецепты</div></div></button>
     <button class="tile" onclick="go('tariff')"><div style="display:flex;justify-content:space-between;width:100%">${ic.star}${S.paid?'':ic.lock}</div><div><div class="t">Привычки и лайфхаки</div><div class="s">${S.paid?'открыто':'в полном тарифе'}</div></div></button>
   </div>
-  ${S.paid?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · [ЦЕНА] ₽</span></span>${ic.arrow}</button>`}`,
-strength: () => `
+  ${S.paid?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · [ЦЕНА] ₽</span></span>${ic.arrow}</button>`}`; },
+calendar: () => {
+  const P = sched(); const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + S.mo);
+  const y = base.getFullYear(), m = base.getMonth(), first = dow(new Date(y, m, 1)), days = new Date(y, m + 1, 0).getDate();
+  const sel = S.sel || TODAY; let cells = '';
+  for (let n = 0; n < first; n++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) { const k = key(new Date(y, m, d)); const done = (P.map[k] || []).some(x => x.st === 'done');
+    cells += `<button class="${cellCls(k, P)}${k === sel ? ' c-sel' : ''}" onclick="S.sel='${k}';render()">${done ? check('#F2EADF') : d}</button>`; }
+  const ev = P.map[sel] || [], pi = P.plan[sel];
+  let det = ev.map(x => `<div class="item"><span class="badge" style="background:${x.st==='done'?'var(--choc)':'transparent'};border:${x.st==='done'?'none':'1.5px dashed var(--pink)'};width:30px;height:30px">${x.st==='done'?check('#F2EADF'):''}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[x.i][1]}</div><div class="muted" style="font-size:12px">${x.st==='done'?'пройдено':'пропущено'}</div></div><button onclick="openW(${x.i})" style="border:none;background:none;padding:4px">${ic.arrow}</button></div>`).join('');
+  if (pi != null) det += `<div class="item" style="flex-wrap:wrap"><span class="badge" style="background:var(--milk);color:var(--choc);width:30px;height:30px">${nOf(pi)}</span><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${SES[pi][1]}</div><div class="muted" style="font-size:12px">${BLK[SES[pi][0]][0]} · ${SES[pi][2]}</div></div>
+    <div style="display:flex;gap:8px;width:100%;margin-top:4px"><button class="ghost" onclick="openW(${pi})">Открыть</button><button class="ghost" onclick="postpone('${sel}')">Перенести</button></div></div>`;
+  if (!det) det = `<div class="item muted" style="font-size:14px">${sel < TODAY ? 'Тренировки не было' : D.off.includes(sel) ? 'Тренировку перенесли с этого дня' : 'День отдыха'}</div>`;
+  return `
+  <h1 class="serif" style="font-size:28px">Календарь <span class="it">тренировок</span></h1>
+  <div class="mhead"><button onclick="S.mo--;render()" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B2A23" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="serif" style="font-size:20px">${MN[m]} ${y}</div><button onclick="S.mo++;render()" aria-label="Вперёд">${ic.arrow}</button></div>
+  <div class="mgrid">${WD.map(w => `<span class="label" style="font-size:11px;letter-spacing:.5px">${w}</span>`).join('')}${cells}</div>
+  <div class="legend"><span><i style="background:var(--choc)"></i>пройдено</span><span><i style="background:var(--beige)"></i>по плану</span><span><i style="border:1.5px dashed var(--pink)"></i>пропущено</span></div>
+  <div class="label" style="margin:22px 0 2px">${nice(sel).replace(/^./, c => c.toUpperCase())}</div>
+  ${det}
+  <div class="label" style="margin:24px 0 10px">Мои дни тренировок</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${WD.map((w, n) => `<button class="dchip ${D.days.includes(n)?'on':''}" onclick="toggleDay(${n})">${w}</button>`).join('')}</div>
+  <div class="muted" style="font-size:12px;line-height:1.45;margin-top:8px">«Перенести» сдвигает тренировку и всё расписание после неё на следующий день тренировок. «Пропустить» отмечает её пропущенной, и следующая встаёт на её место.</div>
+  <button onclick="resetPlan()" style="border:none;background:none;color:var(--muted);font-size:12px;margin-top:18px;text-decoration:underline;padding:0">Тест: начать расписание заново</button>`;
+},
+strength: () => { const P = sched(); const b = BLK[S.blk]; const list = SES.map((x, i) => [x, i]).filter(([x]) => x[0] === S.blk);
+  const dn = list.filter(([, i]) => D.log[i] && D.log[i].st === 'done').length; return `
   <div class="hero">
-    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--pink);font-weight:600">Блок 1</div>
-    <h1 class="serif" style="font-size:28px;margin:8px 0 12px">Силовые <span class="it">тренировки</span></h1>
-    <span class="chip">7 тренировок</span><span class="chip">дома, с гантелями</span><span class="chip" style="background:var(--pink);color:var(--ink);font-weight:600">3 из 7</span>
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--pink);font-weight:600">${b[2]}</div>
+    <h1 class="serif" style="font-size:28px;margin:8px 0 12px">${b[3]}</h1>
+    <span class="chip">${list.length} ${S.blk==='str'?'тренировок':'практики'}</span><span class="chip">${b[4]}</span><span class="chip" style="background:var(--pink);color:var(--ink);font-weight:600">${dn} из ${list.length}</span>
   </div>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-  ${workouts.map((w,i)=>{const st=w[2];const bg=st==='done'?'var(--beige)':st==='now'?'var(--pink)':'transparent';
-    const bb=st==='done'?'var(--choc)':st==='now'?'var(--ink)':'var(--beige)';const bf=st===''?'var(--choc)':'var(--milk)';
-    const tag=st==='done'?'пройдено':st==='now'?'сегодня':'';
-    return `<button class="row" style="background:${bg}" onclick="go('workout')"><div class="badge" style="background:${bb};color:${bf}">${i+1}</div><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${w[0]}</div><div class="muted" style="font-size:12px;margin-top:2px">${w[1]}</div></div><div style="font-size:11px;font-weight:600">${tag}</div></button>`}).join('')}
-  </div>`,
-workout: () => {const t=S.mode==='tech';const names=['Кошка-корова','Ягодичный мостик','Птица-собака','Супермен','Планка на предплечьях'];return `
+  ${list.map(([w, i], n) => { const st = stOf(i, P);
+    const bg = st==='done'?'var(--beige)':st==='today'?'var(--pink)':'transparent';
+    const bb = st==='done'?'var(--choc)':st==='today'?'var(--ink)':st==='skip'?'transparent':'var(--beige)';
+    const bf = st==='done'||st==='today'?'var(--milk)':'var(--choc)';
+    const tag = st==='done'?'пройдено':st==='today'?'сегодня':st==='skip'?'пропущено':(P.at[i]?nice(P.at[i]).split(' ').slice(0,2).join(' '):'');
+    return `<button class="row" style="background:${bg}" onclick="openW(${i})"><div class="badge" style="background:${bb};color:${bf};${st==='skip'?'border:1.5px dashed var(--pink)':''}">${n+1}</div><div style="flex-grow:1"><div style="font-weight:600;font-size:14px">${w[1]}</div><div class="muted" style="font-size:12px;margin-top:2px">${w[2]}</div></div><div style="font-size:11px;font-weight:600;white-space:nowrap">${tag}</div></button>`; }).join('')}
+  </div>`; },
+workout: () => { const P = sched(); let i = S.cur; if (i == null) i = P.plan[TODAY] != null ? P.plan[TODAY] : (Object.values(P.plan)[0] ?? 0);
+  const w = SES[i], b = BLK[w[0]], t = S.mode==='tech', st = stOf(i, P);
+  const names = w[0]==='str' ? ['Кошка-корова','Ягодичный мостик','Птица-собака','Супермен','Планка на предплечьях'] : ['Круги плечами','Наклон к прямым ногам','Поза ребёнка','Скрутка лёжа','Дыхание животом'];
+  const [first, ...rest] = w[1].split(' ');
+  const foot = st==='done'
+    ? `<div class="btn" style="margin-top:18px;background:var(--beige);color:var(--choc);text-align:center">${check('#3B2A23')} Пройдено ${nice(D.log[i].d)}</div>`
+    : `<button class="btn" style="margin-top:18px" onclick="markDone(${i});toast('Отлично! Тренировка отмечена в календаре');back()">Отметить выполненной</button>
+       ${st==='skip' ? '' : `<div style="display:flex;gap:8px;margin-top:8px">${st==='today' ? `<button class="ghost" onclick="postpone(TODAY);back()">Перенести</button>` : ''}<button class="ghost" onclick="skip(${i});back()">Пропустить</button></div>`}
+       <div class="muted" style="text-align:center;font-size:12px;margin-top:10px">${st==='today'?'По плану на сегодня':st==='skip'?'Эту тренировку ты пропустила, но её можно сделать':'По плану: '+nice(P.at[i])}</div>`;
+  return `
   <div class="video">
     <div style="position:absolute;right:16px;top:14px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(242,234,223,.75)">[видео Вари]</div>
     <button class="play" onclick="toast('Здесь будет видео Вари')" aria-label="Смотреть">${ic.play.replace('18','26').replace('18','26')}</button>
-    <div style="position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;font-size:12px;color:var(--milk)"><span>${t?'Разбор техники, медленно':'Тренировка в темпе, со мной'}</span><span>${t?'12:40':'25:00'}</span></div>
+    <div style="position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;font-size:12px;color:var(--milk)"><span>${t?'Разбор техники, медленно':'Тренировка в темпе, со мной'}</span><span>${t?'12:40':w[2].replace(' мин',':00')}</span></div>
   </div>
-  <div class="label" style="margin-top:18px">Силовые · тренировка 4</div>
-  <h1 class="serif" style="font-size:28px">Здоровая <span class="it">спина</span></h1>
+  <div class="label" style="margin-top:18px">${b[0]} · ${b[1]} ${nOf(i)}</div>
+  <h1 class="serif" style="font-size:28px">${first} <span class="it">${rest.join(' ')}</span></h1>
   <div class="seg" style="margin-top:14px"><button class="${t?'on':''}" onclick="S.mode='tech';render()">1. Разбор техники</button><button class="${t?'':'on'}" onclick="S.mode='tog';render()">2. Тренируемся вместе</button></div>
   <p style="font-size:13px;line-height:1.45;color:rgba(28,21,18,.8)">${t?'Сначала посмотри, как делать каждое упражнение: медленно и с подсказками.':'Включай и повторяй за мной в рабочем темпе, по 3 подхода. Пересматривать разбор не нужно.'}</p>
-  ${names.map((n,i)=>`<div class="ex"><div class="num">${i+1}</div><div style="flex-grow:1;font-size:14px;font-weight:500">${n}</div><div style="font-size:13px;font-weight:600;color:var(--choc)">${i===4?'3 × 40 с':'3 × 12'}</div></div>`).join('')}
-  <button class="btn" style="margin-top:18px" onclick="toast('Отлично! Тренировка отмечена');back()">Отметить выполненной</button>`;},
+  ${names.map((n,k)=>`<div class="ex"><div class="num">${k+1}</div><div style="flex-grow:1;font-size:14px;font-weight:500">${n}</div><div style="font-size:13px;font-weight:600;color:var(--choc)">${k===4?'3 × 40 с':'3 × 12'}</div></div>`).join('')}
+  ${foot}`; },
 nutrition: () => `
   <div class="hero" style="background:var(--pink);color:var(--ink)">
     <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600">Блок 3</div>
@@ -158,15 +308,16 @@ tariff: () => {
 };
 function render(){
   app.innerHTML = V[S.view]();
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.go==='home' && S.view==='home'));
-  if (tg) { S.view==='home' ? tg.BackButton.hide() : tg.BackButton.show(); }
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.go===S.view));
+  if (tg) { S.view==='home' || (S.view==='calendar' && !S.stack.length) ? tg.BackButton.hide() : tg.BackButton.show(); }
 }
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='home'){S.stack=[];S.view='home';render();} else go('soon'); });
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ const g=b.dataset.go; if(g==='home'||g==='calendar'){ if(g==='calendar'){S.sel=null;S.mo=0;} S.stack=[];S.view=g;render();window.scrollTo(0,0);} else go('soon'); });
 const qs=new URLSearchParams(location.search).get('s')||'';
-const hm=((location.hash||'').match(/^#(strength|nutrition|tariff|workout)\b/)||[])[1]||'';
+const hm=((location.hash||'').match(/^#(strength|nutrition|tariff|workout|calendar)\b/)||[])[1]||'';
 const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';
 const h=[qs,hm,sp].find(x=>V[x]&&x!=='home');
 if (h) { S.stack=['home']; S.view=h; }
+save();
 render();
 </script>
 </body>
