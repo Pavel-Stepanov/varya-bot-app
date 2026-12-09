@@ -230,7 +230,7 @@ home: () => { const P = sched(); return `
     <button class="tile pink" onclick="go('nutrition')">${ic.food}<div><div class="t">Питание без диет</div><div class="s" style="color:rgba(28,21,18,.8)">КБЖУ, меню, рецепты</div></div></button>
     <button class="tile" onclick="go('tariff')"><div style="display:flex;justify-content:space-between;width:100%">${ic.star}${isFull()?'':ic.lock}</div><div><div class="t">Привычки и лайфхаки</div><div class="s">${isFull()?'открыто':'в полном тарифе'}</div></div></button>
   </div>
-  ${isFull()?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · [ЦЕНА] ₽</span></span>${ic.arrow}</button>`}`; },
+  ${isFull()?'':`<button class="btn out" style="margin-top:14px" onclick="go('tariff')"><span><span style="font-weight:600;font-size:14px;display:block">Открыть все блоки</span><span class="muted" style="font-size:12px">Полный тариф · 2 950 ₽</span></span>${ic.arrow}</button>`}`; },
 calendar: () => {
   const P = sched(); const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + S.mo);
   const y = base.getFullYear(), m = base.getMonth(), first = dow(new Date(y, m, 1)), days = new Date(y, m + 1, 0).getDate();
@@ -311,8 +311,8 @@ nutrition: () => `
   ${['Что такое КБЖУ и как его распределять','Как определить дефицит калорий','Как считать калории и взвешивать продукты','Как считать готовые блюда','Если очень хочется сладкого','Рецепты: завтраки, обеды, ужины, перекусы'].map(l=>`<div class="lesson" onclick="toast('Урок скоро появится')"><span class="dot"></span><span style="flex-grow:1">${l}</span>${ic.arrow}</div>`).join('')}`,
 tariff: () => {
   const plans=[['free','Старт','0 ₽','3 силовые тренировки и урок про КБЖУ. Чтобы попробовать.','открыт сразу'],
-    ['base','Базовый','[ЦЕНА] ₽','Все силовые тренировки, мобильность и растяжка, блок питания с меню и рецептами.',''],
-    ['full','Полный','[ЦЕНА] ₽','Всё из базового, плюс привычки и лайфхаки, а ещё обратная связь от Вари в чате.','выбор большинства']];
+    ['base','Базовый','1 950 ₽','Все силовые тренировки, мобильность и растяжка, блок питания с меню и рецептами.',''],
+    ['full','Полный','2 950 ₽','Всё из базового, плюс привычки и лайфхаки, а ещё обратная связь от Вари в чате.','выбор большинства']];
   const cur=plans.find(p=>p[0]===S.plan);
   if (S.justPaid) return `<div style="text-align:center;padding-top:80px"><div style="width:88px;height:88px;border-radius:50%;background:var(--pink);margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1 class="serif" style="margin-top:16px">Оплата <span class="it">прошла</span></h1><p class="muted" style="font-size:14px;line-height:1.5">Тариф «${cur[1]}» подключён. Все его блоки уже открыты. (В тесте оплата не списывается.)</p><button class="btn" onclick="S.justPaid=false;S.stack=[];S.view='home';render()">К программе</button></div>`;
   return `<h1 class="serif" style="font-size:28px;margin-bottom:14px">Выбери <span class="it">свой формат</span></h1>${D.tariff?`<div class="muted" style="font-size:13px;margin:-6px 0 14px">Сейчас у тебя: ${TAR[D.tariff]}</div>`:''}
