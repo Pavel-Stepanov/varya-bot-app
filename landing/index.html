@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Фитнес в реальной жизни · марафон Варвары</title>
+<meta name="claude:search" content="Лендинг фитнес-марафона в Telegram: о тренере, программа по блокам (силовые, мобильность, питание, привычки), как устроены тренировки, тарифы и частые вопросы. Тёмно-шоколадная и молочная гамма, фото тренера, кнопки перехода в бота.">
+<meta name="description" content="Марафон Варвары в Telegram: силовые тренировки дома, мобильность, питание без диет и привычки. Первые тренировки бесплатно.">
+<meta property="og:title" content="Фитнес в реальной жизни · марафон Варвары">
+<meta property="og:description" content="Тренировки дома, питание без диет и привычки, которые остаются. Начни бесплатно в Telegram.">
+<meta property="og:image" content="img/hero.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--choc:#3B2A23;--milk:#F2EADF;--ink:#1C1512;--beige:#E3D3BF;--pink:#D4A5A0;--muted:rgba(28,21,18,.7)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--milk);color:var(--ink);font-family:Montserrat,sans-serif;font-size:16px;line-height:1.55}
+img{display:block;max-width:100%}
+a{color:inherit}
+.serif{font-family:'Playfair Display',serif;font-weight:500}
+.it{font-style:italic}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.label{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;font-weight:600;color:var(--pink)}
+.label.dk{color:var(--choc);opacity:.75}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:500;margin:0}
+h2{font-size:34px;line-height:1.12;margin:10px 0 18px}
+h3{font-size:22px;line-height:1.2}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+section{padding:64px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;background:var(--milk);color:var(--choc);border-radius:16px;padding:17px 26px;font-weight:600;font-size:15px;border:none}
+.btn.dark{background:var(--choc);color:var(--milk)}
+.btn.ghost{background:transparent;color:var(--milk);border:1.5px solid rgba(242,234,223,.5)}
+.btn svg{flex-shrink:0}
+
+/* hero */
+.hero{background:var(--choc);color:var(--milk);padding:22px 0 0;border-radius:0 0 36px 36px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.top b{font-family:'Playfair Display',serif;font-weight:500;font-size:20px}
+.top a{text-decoration:none;opacity:.85}
+.hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end;margin-top:40px}
+.hero h1{font-size:62px;line-height:1.02;margin:14px 0 20px}
+.hero .lead{font-size:18px;max-width:470px;color:rgba(242,234,223,.85)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.note{font-size:13px;color:rgba(242,234,223,.65);margin-bottom:56px}
+.hphoto{position:relative;align-self:end}
+.hphoto img{width:100%;max-width:400px;margin-left:auto;border-radius:200px 200px 0 0;border:3px solid var(--pink);border-bottom:none;aspect-ratio:526/700;object-fit:cover;object-position:top}
+.chip{position:absolute;background:var(--milk);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.chip span{display:block;font-family:'Playfair Display',serif;font-size:24px;font-weight:500;line-height:1}
+
+/* facts */
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-1px}
+.fact{background:var(--beige);border-radius:22px;padding:22px}
+.fact b{display:block;font-family:'Playfair Display',serif;font-weight:500;font-size:40px;line-height:1;color:var(--choc)}
+.fact span{font-size:14px;color:var(--muted)}
+
+/* about */
+.about{display:grid;grid-template-columns:.85fr 1.15fr;gap:48px;align-items:center}
+.about img{border-radius:28px;aspect-ratio:4/5;object-fit:cover;width:100%}
+.quote{border-left:3px solid var(--pink);padding:4px 0 4px 18px;margin:20px 0;font-family:'Playfair Display',serif;font-style:italic;font-size:21px;line-height:1.35;color:var(--choc)}
+
+/* for whom */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff8f0;border:1.5px solid var(--beige);border-radius:22px;padding:22px}
+.card .ic{width:44px;height:44px;border-radius:14px;background:var(--pink);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{font-size:14px;color:var(--muted);margin:0}
+
+/* program */
+.prog{background:var(--choc);color:var(--milk);border-radius:36px}
+.prog .muted{color:rgba(242,234,223,.7)}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}
+.block{background:rgba(242,234,223,.06);border:1px solid rgba(242,234,223,.14);border-radius:26px;overflow:hidden;display:flex;flex-direction:column}
+.block img{width:100%;height:240px;object-fit:cover}
+.block .in{padding:22px 22px 24px}
+.block .n{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--pink);font-weight:600}
+.block h3{font-size:26px;margin:6px 0 12px}
+.block ul{margin:0;padding:0;list-style:none}
+.block li{padding:7px 0 7px 22px;position:relative;font-size:15px;border-top:1px solid rgba(242,234,223,.1)}
+.block li:first-child{border-top:none}
+.block li:before{content:"";position:absolute;left:0;top:15px;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+
+/* how */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.step{background:var(--beige);border-radius:22px;padding:22px;position:relative}
+.step .num{width:36px;height:36px;border-radius:50%;background:var(--choc);color:var(--milk);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:14px}
+.step h3{font-size:19px;margin-bottom:6px}
+.step p{font-size:14px;color:var(--muted);margin:0}
+.bot{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-top:40px;background:#fff8f0;border:1.5px solid var(--beige);border-radius:30px;padding:30px}
+.bot ul{margin:0;padding:0;list-style:none}
+.bot li{display:flex;gap:12px;padding:8px 0;font-size:15px}
+.bot li svg{flex-shrink:0;margin-top:3px}
+.phone{max-width:280px;margin:0 auto;background:var(--ink);border-radius:36px;padding:10px}
+.screen{background:var(--milk);border-radius:28px;overflow:hidden;font-size:12px}
+.sh{background:var(--choc);color:var(--milk);padding:16px 14px 16px}
+.sh .t{font-family:'Playfair Display',serif;font-size:20px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center;font-size:10px}
+.wk i{display:flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;margin:4px auto 0;font-style:normal;font-weight:600;font-size:11px}
+.wk .pl{background:rgba(242,234,223,.18)}.wk .dn{background:var(--milk);color:var(--choc)}.wk .td{background:var(--pink);color:var(--ink)}
+.today{margin:12px;background:var(--beige);border-radius:16px;padding:12px}
+.today b{font-family:'Playfair Display',serif;font-weight:500;font-size:16px;display:block;margin:2px 0}
+.mini{margin:0 12px 14px;background:var(--choc);color:var(--milk);border-radius:12px;padding:11px;text-align:center;font-weight:600}
+
+/* tariffs */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:10px;align-items:stretch}
+.plan{background:#fff8f0;border:1.5px solid var(--beige);border-radius:28px;padding:26px;display:flex;flex-direction:column}
+.plan.main{background:var(--choc);color:var(--milk);border-color:var(--choc)}
+.plan .tag{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--choc);opacity:.6;min-height:16px}
+.plan.main .tag{color:var(--pink);opacity:1}
+.plan h3{font-size:28px;margin:6px 0 4px}
+.price{font-family:'Playfair Display',serif;font-size:38px;line-height:1.1;margin:4px 0 16px}
+.plan ul{margin:0 0 22px;padding:0;list-style:none;flex:1}
+.plan li{padding:7px 0 7px 26px;position:relative;font-size:14px}
+.plan li:before{content:"";position:absolute;left:0;top:10px;width:14px;height:14px;border-radius:50%;background:var(--pink)}
+.plan .btn{width:100%}
+.plan.main .btn{background:var(--milk);color:var(--choc)}
+.pay{text-align:center;font-size:13px;margin-top:18px}
+
+/* faq */
+.faq{max-width:760px}
+details{border-bottom:1px solid rgba(59,42,35,.15);padding:18px 0}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;font-weight:600;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-family:'Playfair Display',serif;font-size:28px;line-height:.8;color:var(--choc);transition:.2s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{margin:12px 0 0;color:var(--muted)}
+
+/* final */
+.final{background:var(--choc);color:var(--milk);border-radius:36px 36px 0 0;text-align:center;padding:72px 0 40px}
+.final h2{font-size:44px}
+.final p{color:rgba(242,234,223,.8);max-width:520px;margin:0 auto 26px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:60px;padding-top:22px;border-top:1px solid rgba(242,234,223,.15);font-size:13px;color:rgba(242,234,223,.6)}
+.foot a{text-decoration:none}
+
+/* sticky mobile CTA */
+.sticky{display:none}
+
+@media (max-width:860px){
+  section{padding:48px 0}
+  h2{font-size:28px}
+  .hgrid{grid-template-columns:1fr;gap:0;margin-top:26px}
+  .hero h1{font-size:44px}
+  .hero .lead{font-size:16px}
+  .note{margin-bottom:30px}
+  .hphoto img{max-width:300px;margin:0 auto}
+  .chip{font-size:12px}
+  .facts{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .fact{padding:14px;border-radius:18px}.fact b{font-size:28px}.fact span{font-size:12px;line-height:1.3;display:block}
+  .about{grid-template-columns:1fr;gap:24px}
+  .about img{max-height:420px}
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .card{padding:16px}
+  .blocks{grid-template-columns:1fr}
+  .block img{height:200px}
+  .steps{grid-template-columns:1fr 1fr;gap:10px}
+  .step{padding:16px}
+  .bot{grid-template-columns:1fr;padding:20px;gap:26px}
+  .plans{grid-template-columns:1fr}
+  .final h2{font-size:32px}
+  .sticky{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 10px 30px rgba(28,21,18,.35);transform:translateY(140%);transition:.3s}
+  .sticky.show{transform:none}
+  body{padding-bottom:20px}
+}
+@media (max-width:420px){
+  .cards,.steps{grid-template-columns:1fr}
+  .cta .btn{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <div class="wrap">
+    <div class="top"><b>Варвара</b><a href="#program">Программа</a></div>
+    <div class="hgrid">
+      <div>
+        <div class="label">Марафон в Telegram</div>
+        <h1>Фитнес <span class="it">в&nbsp;реальной жизни</span></h1>
+        <p class="lead">Силовые тренировки дома, питание без жёстких диет и привычки, которые остаются с тобой после марафона. С правильной техникой и тренером, который за ней следит.</p>
+        <div class="cta">
+          <a class="btn bot-link" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4z"/></svg> Начать бесплатно в боте</a>
+          <a class="btn ghost" href="#program">Что внутри</a>
+        </div>
+        <div class="note">3 тренировки и урок про КБЖУ открыты сразу, без оплаты</div>
+      </div>
+      <div class="hphoto">
+        <img src="img/hero.jpg" alt="Варвара, фитнес-тренер">
+        <div class="chip" style="left:0;top:22%"><span>17 лет</span>в спорте</div>
+        <div class="chip" style="right:0;bottom:16%"><span>40+</span>и в лучшей форме</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== FACTS ===== -->
+<div class="wrap" style="margin-top:20px">
+  <div class="facts">
+    <div class="fact"><b>12</b><span>лет тренирую в зале и онлайн</span></div>
+    <div class="fact"><b>3</b><span>блока: тренировки, питание, привычки</span></div>
+    <div class="fact"><b>0 ₽</b><span>чтобы попробовать первые тренировки</span></div>
+  </div>
+</div>
+
+<!-- ===== ABOUT ===== -->
+<section id="about">
+  <div class="wrap about">
+    <img src="img/mobility.jpg" alt="Варвара на тренировке" loading="lazy">
+    <div>
+      <div class="label dk">О тренере</div>
+      <h2>Привет, я Варя</h2>
+      <p>Я 17 лет в спорте и 12 лет работаю тренером. Большую часть этого времени я тренировала людей в зале вживую, и меня ценили за одно: я не отпускала, пока техника не становилась правильной. Да, иногда я занудствовала, зато мои клиенты точно понимали, что и зачем они делают. Две девушки, которые тренировались со мной годами, сами стали тренерами.</p>
+      <div class="quote">«Я никогда не хотела пресс кубиками. Мне хотелось упругое, женственное тело с лёгким рельефом. Этому я и учу.»</div>
+      <p class="muted">Мне за 40, и я в лучшей форме, чем в 25. Без изнурительных диет и без жизни в спортзале. Моя задача научить тебя сделать спорт частью обычной жизни, а не подвигом на месяц.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOR WHOM ===== -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="label dk">Кому подойдёт</div>
+    <h2>Программа под <span class="it">твою</span> ситуацию</h2>
+    <div class="cards">
+      <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 10l7-7 7 7"/></svg></div><h3>Ты новичок</h3><p>Каждое упражнение сначала разбираем медленно: как стоять, что чувствовать, где частые ошибки.</p></div>
+      <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg></div><h3>Ты уже занималась</h3><p>Для продвинутых свои тренировки: интереснее, сложнее, с необычными упражнениями.</p></div>
+      <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.6 1-1.1a5.5 5.5 0 0 0 0-7.7z"/></svg></div><h3>Беспокоят колени или спина</h3><p>Есть тренировки без нагрузки на колени и отдельная тренировка «Здоровая спина».</p></div>
+      <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1512" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg></div><h3>Нет времени на зал</h3><p>Всё делаем дома: коврик, резинка и пара гантелей. Расписание подстраивается под тебя.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PROGRAM ===== -->
+<section id="program" class="prog">
+  <div class="wrap">
+    <div class="label">Программа</div>
+    <h2>Что внутри марафона</h2>
+    <p class="muted" style="max-width:560px">Три основных блока и полезные дополнения. Всё в одном Telegram-боте: видео, меню, календарь и твой прогресс.</p>
+    <div class="blocks">
+      <div class="block">
+        <img src="img/glutes.jpg" alt="Силовая тренировка" loading="lazy" style="object-position:center 25%">
+        <div class="in"><div class="n">Блок 1</div><h3>Силовые тренировки</h3>
+          <ul><li>Ноги и ягодицы</li><li>Изолированно ягодицы, для тех, кто боится «перекачать» ноги</li><li>Без нагрузки на колени</li><li>Здоровая спина</li><li>Мышцы живота, без бесконечных скручиваний</li><li>Верх тела: спина, руки, плечи</li><li>Всё тело</li></ul></div>
+      </div>
+      <div class="block">
+        <img src="img/back.jpg" alt="Мобильность и осанка" loading="lazy" style="object-position:center 40%">
+        <div class="in"><div class="n">Блок 2</div><h3>Мобильность и растяжка</h3>
+          <ul><li>Утренняя гимнастика: как разбудить тело</li><li>Осанка и раскрытие грудного отдела, «хватит жить в позе креветки»</li><li>Мобильность суставов</li><li>Растяжка и восстановление после тренировки</li></ul></div>
+      </div>
+      <div class="block">
+        <img src="img/abs.jpg" alt="Питание без диет" loading="lazy" style="object-position:center 70%">
+        <div class="in"><div class="n">Блок 3</div><h3>Питание без диет</h3>
+          <ul><li>Твоя норма калорий и КБЖУ, бот посчитает сам</li><li>Что такое дефицит и как его найти без голода</li><li>Как считать калории, взвешивать продукты и готовые блюда</li><li>Меню на день: 1500, 1700 и 2000 ккал</li><li>10–15 рецептов с КБЖУ: завтраки, обеды, ужины, перекусы</li><li>Что делать, когда очень хочется сладкого</li></ul></div>
+      </div>
+      <div class="block">
+        <img src="img/portrait.jpg" alt="Привычки" loading="lazy" style="object-position:center 72%">
+        <div class="in"><div class="n">Бонус</div><h3>Привычки и поддержка</h3>
+          <ul><li>Дневник привычек</li><li>Стартовые и финальные замеры, график прогресса</li><li>Как правильно пользоваться инвентарём</li><li>Ответы на частые вопросы: вес, пропуски, восстановление, боль в мышцах</li><li>План, как продолжать самой после марафона</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW ===== -->
+<section id="how">
+  <div class="wrap">
+    <div class="label dk">Как это работает</div>
+    <h2>Тренировка, которую <span class="it">не нужно</span> запоминать</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Разбор техники</h3><p>Смотришь, как делать каждое упражнение: медленно, с подсказками и с разных ракурсов.</p></div>
+      <div class="step"><div class="num">2</div><h3>Тренируемся вместе</h3><p>Включаешь видео и повторяешь за мной в рабочем темпе, по 3 подхода. Пересматривать разбор не нужно.</p></div>
+      <div class="step"><div class="num">3</div><h3>Отмечаешь прогресс</h3><p>Нажимаешь на выполненные упражнения, тренировка закрывается в календаре.</p></div>
+      <div class="step"><div class="num">4</div><h3>Видишь результат</h3><p>Раз в неделю записываешь вес и объёмы, бот рисует график с начала марафона.</p></div>
+    </div>
+
+    <div class="bot">
+      <div>
+        <div class="label dk">Всё в Telegram</div>
+        <h2 style="font-size:28px">Личный календарь тренировок</h2>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#D4A5A0"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>При входе сразу видишь тренировку на сегодня</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#D4A5A0"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Сама выбираешь дни, по умолчанию пн, ср и пт</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#D4A5A0"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Не успела? «Перенести» сдвинет всё расписание, «Пропустить» поставит следующую тренировку на её место</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#D4A5A0"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Норма КБЖУ считается по твоим росту, весу и возрасту</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#D4A5A0"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#1C1512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Никаких приложений: всё открывается прямо в Telegram</span></li>
+        </ul>
+      </div>
+      <div class="phone"><div class="screen">
+        <div class="sh"><div style="opacity:.7">Неделя 2</div><div class="t">Привет, <span class="it">Анна</span></div>
+          <div class="wk"><div>пн<i class="dn">✓</i></div><div>вт<i>9</i></div><div>ср<i class="dn">✓</i></div><div>чт<i>11</i></div><div>пт<i class="td">12</i></div><div>сб<i>13</i></div><div>вс<i>14</i></div></div></div>
+        <div class="today"><div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;opacity:.7">Сегодня</div><b>Ноги и ягодицы</b><div class="muted">Силовая · дома, с гантелями</div></div>
+        <div class="mini">Начать тренировку</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TARIFFS ===== -->
+<section id="price" style="padding-top:0">
+  <div class="wrap">
+    <div class="label dk">Стоимость</div>
+    <h2>Выбери свой формат</h2>
+    <div class="plans">
+      <div class="plan">
+        <div class="tag"></div><h3>Старт</h3><div class="price">0 ₽</div>
+        <ul><li>3 силовые тренировки</li><li>Урок про КБЖУ и расчёт твоей нормы</li><li>Календарь и замеры</li></ul>
+        <a class="btn dark bot-link" href="#" target="_blank" rel="noopener">Попробовать бесплатно</a>
+      </div>
+      <div class="plan">
+        <div class="tag"></div><h3>Базовый</h3><div class="price">[ЦЕНА] ₽</div>
+        <ul><li>Все силовые тренировки</li><li>Мобильность и растяжка</li><li>Блок питания: меню и рецепты</li><li>Доступ на 8 недель</li></ul>
+        <a class="btn dark bot-link" href="#" target="_blank" rel="noopener">Выбрать в боте</a>
+      </div>
+      <div class="plan main">
+        <div class="tag">Выбор большинства</div><h3>Полный</h3><div class="price">[ЦЕНА] ₽</div>
+        <ul><li>Всё из базового</li><li>Привычки и лайфхаки</li><li>Обратная связь от Вари в чате: техника, питание, вопросы</li><li>Доступ на 8 недель</li></ul>
+        <a class="btn bot-link" href="#" target="_blank" rel="noopener">Выбрать в боте</a>
+      </div>
+    </div>
+    <p class="pay muted">Оплата внутри бота через Prodamus: карта или СБП. Доступ открывается сразу после оплаты.</p>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq" style="padding-top:0">
+  <div class="wrap faq">
+    <div class="label dk">Вопросы</div>
+    <h2>Частые вопросы</h2>
+    <details><summary>Я никогда не занималась. Справлюсь?</summary><p>Да. Каждая тренировка начинается с разбора техники, медленно и с подсказками. А тем, кто уже занимался, есть тренировки посложнее.</p></details>
+    <details><summary>Что нужно из инвентаря?</summary><p>Коврик, фитнес-резинка и пара гантелей. В программе есть отдельный урок о том, как ими правильно пользоваться.</p></details>
+    <details><summary>У меня болят колени или спина. Можно?</summary><p>В программе есть тренировки без нагрузки на колени и «Здоровая спина». Если есть травма или диагноз, сначала посоветуйся с врачом.</p></details>
+    <details><summary>Что если я пропущу тренировку?</summary><p>Ничего страшного. В календаре можно перенести тренировку, и всё расписание сдвинется, или пропустить её, и следующая встанет на её место.</p></details>
+    <details><summary>Нужно ли сидеть на диете?</summary><p>Нет. Мы считаем твою норму КБЖУ и учимся питаться обычными продуктами без жёстких запретов. Есть готовые меню и рецепты.</p></details>
+    <details><summary>Как оплатить и где всё смотреть?</summary><p>Всё в Telegram-боте: открой его, нажми «Старт», а потом кнопку «Программа». Там же выбираешь тариф и оплачиваешь картой или через СБП.</p></details>
+  </div>
+</section>
+
+<!-- ===== FINAL ===== -->
+<footer class="final">
+  <div class="wrap">
+    <div class="label">Начни сегодня</div>
+    <h2>Первая тренировка <span class="it">ждёт тебя</span> в боте</h2>
+    <p>Открой бота, нажми «Старт» и сделай первую тренировку уже сегодня. Это бесплатно.</p>
+    <a class="btn bot-link" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4z"/></svg> Открыть бота в Telegram</a>
+    <div class="foot">
+      <span>© Варвара · фитнес в реальной жизни</span>
+      <a href="https://www.instagram.com/varusha_train/" target="_blank" rel="noopener">Instagram @varusha_train</a>
+    </div>
+  </div>
+</footer>
+
+<a class="btn dark bot-link sticky" id="sticky" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4z"/></svg> Начать бесплатно</a>
+
+<script>
+// Ссылка на бота: поменять, когда будет имя бота
+var BOT_URL = 'https://t.me/BOT_USERNAME';
+document.querySelectorAll('.bot-link').forEach(function(a){ a.href = BOT_URL; });
+var st = document.getElementById('sticky'), hero = document.querySelector('.hero');
+addEventListener('scroll', function(){ st.classList.toggle('show', scrollY > hero.offsetHeight - 80 && innerHeight + scrollY < document.body.scrollHeight - 300); }, {passive:true});
+</script>
+</body>
+</html>
